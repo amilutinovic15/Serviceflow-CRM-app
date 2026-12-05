@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -35,6 +36,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<ApiError> handleBadRequest(IllegalArgumentException exception, HttpServletRequest request) {
         return buildError(HttpStatus.BAD_REQUEST, exception.getMessage(), request, Map.of());
+    }
+
+    // Thrown for unknown sort fields such as Swagger's default sort=["string"].
+    @ExceptionHandler(InvalidDataAccessApiUsageException.class)
+    ResponseEntity<ApiError> handleInvalidSort(InvalidDataAccessApiUsageException exception, HttpServletRequest request) {
+        String message = request.getParameter("sort") == null
+                ? "Invalid request"
+                : "Invalid sort parameter '%s'. Use a field name with optional direction, e.g. createdAt,desc"
+                        .formatted(request.getParameter("sort"));
+        return buildError(HttpStatus.BAD_REQUEST, message, request, Map.of());
     }
 
     private ResponseEntity<ApiError> buildError(
